@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>VoleyNutri CL · Índice 100% + Voley Lab Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #090d16;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .app-shell {
+      max-width: 430px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: #f8fafc;
+      padding-bottom: 92px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <div class="app-shell relative flex flex-col">
+    <!-- HEADER -->
+    <header class="bg-slate-900 text-white px-4 pt-5 pb-4 rounded-b-3xl shadow-md space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">VoleyNutri CL · Objetivo Índice 100%</span>
+          <h1 id="header-title" class="text-lg font-bold leading-tight">Plan Diario · Francisco</h1>
+        </div>
+        <button onclick="openProfileModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-full text-xs font-medium">
+          <span>⚙️</span>
+          <span id="header-profile-badge">85 kg · Armador</span>
+        </button>
+      </div>
+
+      <!-- Barra de Índice hacia el 100% vinculado con Voley Lab Pro -->
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3 space-y-2">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-semibold text-slate-200">Índice Cancha / Disponibilidad</span>
+          <span id="index-score-badge" class="font-extrabold text-amber-300">77% → Meta 100%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+          <div id="index-progress-bar" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full transition-all" style="width: 77%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="reds-alert-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-semibold">
+            Alerta: IOC REDs CAT2 · Priorizar energía disponible
+          </span>
+          <div class="flex items-center gap-1.5">
+            <label class="text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1 rounded-lg cursor-pointer transition">
+              📂 Subir archivo Voley Lab
+              <input id="voley-lab-file-input" type="file" accept=".json,.csv,.txt,.pdf,application/json,text/plain,text/csv" class="hidden" onchange="importVoleyLabFile(event)" />
+            </label>
+            <button onclick="openVoleyLabShareModal()" type="button" class="text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded-lg transition">
+              Pegar / Compartir
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Carga de Vóley -->
+      <div>
+        <div class="flex justify-between items-center mb-1.5">
+          <label class="text-[11px] text-slate-400">Carga deportiva de hoy:</label>
+          <span id="sync-status-label" class="text-[10px] text-slate-400">Día activo: </span><span id="active-date-badge" class="text-[10px] text-emerald-300 font-semibold"></span><button onclick="manualResetDay()" title="Reiniciar registro del día" class="text-[10px] text-amber-300 hover:underline ml-2">Reiniciar día</button>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+          <button onclick="setDayType('descanso')" data-day="descanso" class="day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            Descanso / Suave
+          </button>
+          <button onclick="setDayType('moderado')" data-day="moderado" class="day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 border border-amber-400">
+            Cancha + Pesas (Mod)
+          </button>
+          <button onclick="setDayType('partido')" data-day="partido" class="day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            🔥 Partido / Intenso
+          </button>
+          <button onclick="setDayType('torneo')" data-day="torneo" class="day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            🏆 Torneo (&lt;8h recup)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB HOY -->
+    <main id="tab-hoy" class="p-4 space-y-4">
+      <!-- Ajuste Automático de Dieta y Ejercicio hacia el 100% -->
+      <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-900">⚡ Ajuste Automático (Dieta + Ejercicio → 100%)</span>
+          <span id="recovery-boost-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">+15% Energía</span>
+        </div>
+        <p id="sport-tip-text" class="text-xs text-slate-700 leading-relaxed"></p>
+        <p id="exercise-adjust-text" class="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed"></p>
+      </section>
+
+      <!-- Resumen de Calorías y Macros -->
+      <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-end mb-3">
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Mis calorías de hoy</p>
+            <p class="text-2xl font-extrabold text-slate-900">
+              <span id="kcal-consumed">0</span> <span class="text-sm font-normal text-slate-400">/ <span id="kcal-target">3100</span> kcal</span>
+            </p>
+          </div>
+          <span id="kcal-left" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+            Restan 3100 kcal
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-amber-600">Carbos</span>
+              <span id="cho-text">0/468g</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div id="cho-bar" class="bg-amber-500 h-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-emerald-600">Proteína</span>
+              <span id="pro-text">0/153g</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div id="pro-bar" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <div class="flex justify-between text-[11px] font-semibold mb-1">
+              <span class="text-sky-600">Grasas</span>
+              <span id="fat-text">0/85g</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div id="fat-bar" class="bg-sky-500 h-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Acciones Rápidas -->
+      <section class="grid grid-cols-2 gap-2.5">
+        <button onclick="openPhotoModal()" class="flex items-center gap-2.5 bg-slate-900 hover:bg-slate-800 text-white p-3 rounded-2xl shadow-sm transition text-left">
+          <span class="text-xl bg-emerald-500/20 p-2 rounded-xl">📸</span>
+          <div>
+            <p class="text-xs font-bold">Foto IA Real</p>
+            <p class="text-[10px] text-slate-400">Plato + cocción + macros</p>
+          </div>
+        </button>
+
+        <button onclick="openLabelModal()" class="flex items-center gap-2.5 bg-white hover:bg-slate-50 border border-slate-200 p-3 rounded-2xl shadow-sm transition text-left">
+          <span class="text-xl bg-amber-100 p-2 rounded-xl">🏷️</span>
+          <div>
+            <p class="text-xs font-bold text-slate-800">Etiqueta CL</p>
+            <p class="text-[10px] text-slate-500">OCR Decreto 977</p>
+          </div>
+        </button>
+      </section>
+
+      <!-- Diario de Comidas -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Mi registro de hoy</h2>
+          <button onclick="addQuickChileanMeal()" class="text-xs font-semibold text-emerald-600 hover:underline">
+            + Sumar once chilena
+          </button>
+        </div>
+        <div id="meal-list" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- TAB BASE CHILE -->
+    <main id="tab-alimentos" class="p-4 space-y-3 hidden">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h2 class="text-sm font-bold mb-1">Catálogo Local Verificado (Chile)</h2>
+        <p class="text-[11px] text-slate-500 mb-3">Valores por 100 g y porción casera para evitar errores de bases externas.</p>
+        <input id="food-search" oninput="renderFoodCatalog()" type="text" placeholder="Buscar ej: marraqueta, arroz, pollo, palta..." class="w-full px-3 py-2 text-xs bg-slate-100 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-500 mb-3" />
+        <div id="food-catalog-list" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <!-- TAB COMPRAS -->
+    <main id="tab-compras" class="p-4 space-y-4 hidden">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-2">
+          <h2 class="text-sm font-bold">Mi Lista de Compras</h2>
+          <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">Semana Individual</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Ordenada por pasillo y perecibilidad según tus metas semanales.</p>
+        <div id="shopping-items" class="space-y-2 text-xs"></div>
+      </div>
+    </main>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-20">
+      <button onclick="switchTab('hoy')" id="nav-hoy" class="flex flex-col items-center text-emerald-600 font-semibold">
+        <span class="text-lg">🏠</span>
+        <span class="text-[10px]">Hoy</span>
+      </button>
+      <button onclick="switchTab('alimentos')" id="nav-alimentos" class="flex flex-col items-center text-slate-400">
+        <span class="text-lg">🥑</span>
+        <span class="text-[10px]">Base Chile</span>
+      </button>
+      <button onclick="switchTab('compras')" id="nav-compras" class="flex flex-col items-center text-slate-400">
+        <span class="text-lg">🛒</span>
+        <span class="text-[10px]">Compras</span>
+      </button>
+    </nav>
+  </div>
+
+
+  <!-- MODAL: SUBIR O PEGAR ARCHIVO COMPARTIDO DE VOLEY LAB PRO -->
+  <div id="voleylab-share-modal" class="fixed inset-0 bg-slate-950/75 z-50 hidden items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[415px] rounded-3xl p-4 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">📂 Importar Datos de Voley Lab Pro</h3>
+        <button onclick="closeModal('voleylab-share-modal')" class="text-slate-400 text-lg">&times;</button>
+      </div>
+      <p class="text-[11px] text-slate-600">
+        Sube el archivo exportado/compartido de Voley Lab Pro o pega aquí el JSON / resumen compartido para tomarlo como base diaria.
+      </p>
+      <label class="block border-2 border-dashed border-emerald-400 bg-emerald-50 rounded-2xl p-3 text-center cursor-pointer hover:bg-emerald-100/70 transition">
+        <input type="file" accept=".json,.csv,.txt,.pdf,application/json,text/plain,text/csv" class="hidden" onchange="importVoleyLabFile(event)" />
+        <span class="text-xs font-bold text-emerald-900 block">Seleccionar archivo desde el dispositivo</span>
+        <span class="text-[10px] text-emerald-700">Soporta .json, .csv, .txt o texto copiado</span>
+      </label>
+      <div>
+        <label class="text-[11px] font-semibold text-slate-700 block mb-1">O pega el texto / JSON compartido:</label>
+        <textarea id="voley-lab-paste-area" rows="5" placeholder='Ej: {"player":{"name":"Francisco","weight_kg":85},"performance_index":{"court_efficiency_score":77,"reds_status":"IOC REDs CAT2"},"training_day":{"day_type":"moderado"}}' class="w-full p-2.5 text-[11px] font-mono bg-slate-100 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+      </div>
+      <button onclick="applyPastedVoleyLabData()" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">
+        Aplicar como Base de Hoy
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PERFIL + ÍNDICE VOLEY LAB -->
+  <div id="profile-modal" class="fixed inset-0 bg-slate-950/70 z-40 hidden items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[410px] rounded-3xl p-4 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">⚙️ Mi Perfil e Índice Voley Lab</h3>
+        <button onclick="closeModal('profile-modal')" class="text-slate-400 text-lg">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Tu nombre</label>
+          <input id="prof-name" type="text" class="w-full px-3 py-2 bg-slate-100 rounded-xl border border-slate-200" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="font-semibold text-slate-600 block mb-1">Peso (kg)</label>
+            <input id="prof-weight" type="number" class="w-full px-3 py-2 bg-slate-100 rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-600 block mb-1">Índice (0-100)</label>
+            <input id="prof-efficiency" type="number" min="0" max="100" class="w-full px-3 py-2 bg-slate-100 rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-600 block mb-1">Posición</label>
+            <select id="prof-pos" class="w-full px-2 py-2 bg-slate-100 rounded-xl border border-slate-200">
+              <option value="Armador">Armador</option>
+              <option value="Punta">Punta</option>
+              <option value="Central">Central</option>
+              <option value="Opuesto">Opuesto</option>
+              <option value="Líbero">Líbero</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600 block mb-1">Estado / Alerta Voley Lab Pro</label>
+          <input id="prof-reds" type="text" placeholder="Ej: IOC REDs CAT2 · Priorizar energía disponible" class="w-full px-3 py-2 bg-slate-100 rounded-xl border border-slate-200" />
+        </div>
+        <div class="pt-2 border-t border-slate-100">
+          <label class="font-semibold text-slate-700 block mb-1">🔑 Gemini API Key (BYOK · Opcional)</label>
+          <input id="gemini-api-key" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 bg-slate-100 rounded-xl border border-slate-200 font-mono text-[11px]" />
+        </div>
+      </div>
+      <button onclick="saveProfile()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">
+        Guardar y Ajustar hacia el 100%
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: FOTO IA CON PREPARACIÓN -->
+  <div id="photo-modal" class="fixed inset-0 bg-slate-950/75 z-40 hidden items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[415px] rounded-3xl p-4 space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">📸 Escáner IA de Plato y Preparación</h3>
+        <button onclick="closeModal('photo-modal')" class="text-slate-400 text-lg">&times;</button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block border-2 border-dashed border-emerald-300 bg-emerald-50/60 rounded-2xl p-3.5 text-center cursor-pointer hover:bg-emerald-50 transition">
+          <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+          <p class="text-xs font-bold text-emerald-900">📷 Toca para tomar o subir foto de tu comida</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Detecta preparación completa, cocción, aceite oculto y macros</p>
+        </label>
+
+        <div id="photo-preview-wrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200">
+          <img id="photo-preview-img" src="" alt="Vista previa del plato" class="w-full h-40 object-cover" />
+          <span id="photo-mode-badge" class="absolute top-2 right-2 bg-slate-900/85 text-emerald-300 text-[10px] font-semibold px-2.5 py-1 rounded-full">
+            Analizando...
+          </span>
+        </div>
+
+        <div class="flex gap-1.5">
+          <input id="photo-context-hint" type="text" placeholder="Nota opcional: ej. 'cazuela casera', 'frito en aceite'..." class="flex-1 px-3 py-2 text-xs bg-slate-100 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-500" />
+          <button onclick="reanalyzePhoto()" id="btn-reanalyze" class="hidden px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold">
+            Re-analizar
+          </button>
+        </div>
+      </div>
+
+      <div id="photo-analysis-result" class="hidden space-y-3">
+        <div class="bg-slate-900 text-white p-3.5 rounded-2xl space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <div class="w-full">
+              <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Preparación Detectada</span>
+              <input id="dish-name-input" type="text" class="w-full bg-transparent text-sm font-extrabold text-white border-b border-slate-700 focus:border-emerald-400 focus:outline-none pb-0.5" />
+            </div>
+            <span id="dish-confidence" class="shrink-0 text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">
+              Confianza Alta
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px] pt-1">
+            <div class="bg-slate-800/90 p-2 rounded-xl">
+              <span class="text-slate-400 block text-[10px]">Método de cocción</span>
+              <select id="cooking-method-select" onchange="applyCookingFactor()" class="bg-transparent text-white font-semibold w-full focus:outline-none mt-0.5">
+                <option value="plancha" class="text-slate-900">A la plancha / Horno</option>
+                <option value="cocido" class="text-slate-900">Cocido / Al vapor</option>
+                <option value="guiso" class="text-slate-900">Guiso / Cazuela / Salsa</option>
+                <option value="salteado" class="text-slate-900">Salteado en sartén</option>
+                <option value="frito" class="text-slate-900">Frito / Apanado</option>
+              </select>
+            </div>
+            <div class="bg-slate-800/90 p-2 rounded-xl">
+              <span class="text-slate-400 block text-[10px]">Digestibilidad Pre-Vóley</span>
+              <span id="digestibility-badge" class="font-semibold text-amber-300 block mt-0.5">Media (2–3 h antes)</span>
+            </div>
+          </div>
+
+          <p id="dish-culinary-note" class="text-[11px] text-slate-300 bg-slate-800/60 p-2 rounded-xl leading-relaxed"></p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-700">Desglose de la preparación (ajusta gramos)</span>
+            <button onclick="addHiddenOilComponent()" class="text-[11px] font-semibold text-amber-700 hover:underline">
+              + Aceite / Aderezo
+            </button>
+          </div>
+          <div id="detected-items-editor" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex justify-between items-center">
+          <div>
+            <p class="text-[10px] uppercase font-bold text-emerald-800">Total Preparación</p>
+            <p id="modal-total-macros" class="text-xs font-semibold text-emerald-950">0g C · 0g P · 0g G · 0g Fibra</p>
+          </div>
+          <span id="modal-total-kcal" class="text-base font-extrabold text-emerald-900">0 kcal</span>
+        </div>
+
+        <button onclick="savePhotoMeal()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm">
+          Confirmar Preparación y Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ETIQUETA CHILENA -->
+  <div id="label-modal" class="fixed inset-0 bg-slate-950/70 z-40 hidden items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[410px] rounded-3xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-bold">🏷️ Escáner Etiqueta Nutricional (Decreto 977)</h3>
+        <button onclick="closeModal('label-modal')" class="text-slate-400 text-lg">&times;</button>
+      </div>
+      <p class="text-[11px] text-slate-500">Lee las 2 columnas obligatorias en Chile (por 100 g/mL y por porción) para guardar productos locales verificados:</p>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
+        <p class="font-bold text-slate-800">Ejemplo: Yogurt Proteico Soprole 155 g</p>
+        <div class="grid grid-cols-3 text-[11px] border-t pt-1.5 font-semibold text-slate-600">
+          <span>Nutriente</span><span>Por 100 g</span><span>1 Porción (155 g)</span>
+        </div>
+        <div class="grid grid-cols-3 text-[11px]"><span>Energía</span><span>68 kcal</span><span>105 kcal</span></div>
+        <div class="grid grid-cols-3 text-[11px]"><span>Proteínas</span><span>7,7 g</span><span>12,0 g</span></div>
+        <div class="grid grid-cols-3 text-[11px]"><span>Carbohidratos</span><span>5,8 g</span><span>9,0 g</span></div>
+        <div class="grid grid-cols-3 text-[11px]"><span>Grasas totales</span><span>1,5 g</span><span>2,3 g</span></div>
+      </div>
+      <button onclick="saveScannedChileanProduct()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold">
+        Guardar en Catálogo Chile y Registrar 1 Porción
+      </button>
+    </div>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const defaultState = {
+      profile: {
+        name: "Francisco",
+        weight: 85,
+        position: "Armador",
+        efficiencyScore: 77,
+        redsAlert: "IOC REDs CAT2 · Priorizar energía disponible"
+      },
+      dayType: "moderado",
+      meals: [
+        {
+          time: "Desayuno",
+          dishName: "Avena cocida en leche con plátano",
+          cookingMethod: "Cocido",
+          kcal: 510, cho: 84, pro: 22, fat: 9, fiber: 7,
+          components: ["Avena tradicional (80g)", "Leche descremada (250ml)", "Plátano (110g)"]
+        }
+      ]
+    };
+
+    
+    function getChileDateKey() {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Santiago",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date());
+    }
+
+    function rolloverDailyMeals(state) {
+      const todayKey = getChileDateKey();
+      const currentState = {
+        dateKey: state.dateKey || todayKey,
+        historyByDate: state.historyByDate && typeof state.historyByDate === "object" ? state.historyByDate : {},
+        profile: state.profile || {
+          name: "Francisco",
+          weight: 85,
+          leanMass: 70.8,
+          bodyFat: 16.7,
+          position: "Armador",
+          efficiencyScore: 77,
+          redsAlert: "IOC REDs CAT2 · Priorizar energía disponible"
+        },
+        dayType: state.dayType || "moderado",
+        meals: Array.isArray(state.meals) ? state.meals : [],
+        lastVoleyLabSync: state.lastVoleyLabSync || null
+      };
+
+      if (currentState.dateKey !== todayKey) {
+        if (currentState.meals.length > 0) {
+          currentState.historyByDate[currentState.dateKey] = {
+            dateKey: currentState.dateKey,
+            dayType: currentState.dayType,
+            efficiencyScore: currentState.profile.efficiencyScore,
+            meals: currentState.meals
+          };
+        }
+        currentState.meals = [];
+        currentState.dateKey = todayKey;
+      }
+
+      return currentState;
+    }
+
+    function manualResetDay() {
+      const todayKey = getChileDateKey();
+      if (appState.meals.length > 0) {
+        appState.historyByDate[todayKey] = {
+          dateKey: todayKey,
+          dayType: appState.dayType,
+          efficiencyScore: appState.profile.efficiencyScore,
+          meals: [...appState.meals]
+        };
+      }
+      appState.meals = [];
+      appState.dateKey = todayKey;
+      persist();
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    let appState = rolloverDailyMeals(JSON.parse(localStorage.getItem("voleynutri_cl_v3") || "null") || defaultState);
+    persist();
+
+    const scenarios = {
+      descanso: { choPerKg: 3.5, proPerKg: 1.8, fatPerKg: 0.9, baseTip: "Día de descanso o descarga: carbohidratos base con proteína alta para proteger masa magra." },
+      moderado: { choPerKg: 5.5, proPerKg: 1.8, fatPerKg: 1.0, baseTip: "Cancha + pesas moderado: prioriza reposición de glucógeno y ~0,3 g/kg de proteína por comida." },
+      partido: { choPerKg: 7.5, proPerKg: 1.9, fatPerKg: 0.85, baseTip: "Partido o carga alta: carga extra de carbohidratos digestibles 1–4 h antes + sodio e hidratación." },
+      torneo: { choPerKg: 8.5, proPerKg: 2.0, fatPerKg: 0.8, baseTip: "Torneo (<8 h recuperación): 1,0–1,2 g/kg CHO/h post-partido + 20–40 g proteína y rehidratación." }
+    };
+
+    const foodsCL = [
+      { name: "Pan Marraqueta (1 unidad / 100 g)", kcal: 270, cho: 56, pro: 8.5, fat: 1.2 },
+      { name: "Arroz blanco cocido (100 g)", kcal: 130, cho: 28, pro: 2.7, fat: 0.3 },
+      { name: "Pechuga de pollo plancha (100 g)", kcal: 165, cho: 0, pro: 31, fat: 3.6 },
+      { name: "Palta Hass chilena (100 g)", kcal: 160, cho: 8.5, pro: 2.0, fat: 14.7 },
+      { name: "Cazuela de vacuno casera (1 plato ~450 g)", kcal: 410, cho: 42, pro: 28, fat: 14 },
+      { name: "Charquicán tradicional (1 plato ~380 g)", kcal: 440, cho: 54, pro: 22, fat: 15 }
+    ];
+
+    const shoppingList = [
+      { aisle: "Verdulería (usar primero)", item: "Palta Hass y plátanos", qty: "900 g + 8 unid", checked: false },
+      { aisle: "Carnicería", item: "Pechuga de pollo / Posta negra", qty: "1,6 kg", checked: false },
+      { aisle: "Panadería", item: "Marraqueta fresca", qty: "6 unidades", checked: true },
+      { aisle: "Despensa", item: "Arroz grado 1 + Avena tradicional", qty: "1,2 kg + 600 g", checked: false },
+      { aisle: "Lácteos", item: "Huevos + Yogurt proteico", qty: "18 unid + 6 potes", checked: false }
+    ];
+
+    let currentPhotoBase64 = null;
+    let currentPhotoMime = "image/jpeg";
+    let analyzedDish = {
+      dishName: "",
+      cookingMethod: "plancha",
+      confidence: "Alta",
+      culinaryNote: "",
+      digestibility: "Media (2–3 h antes)",
+      items: []
+    };
+
+    function persist() {
+      localStorage.setItem("voleynutri_cl_v3", JSON.stringify(appState));
+    }
+
+    function getRecoveryBoost() {
+      const score = Number(appState.profile.efficiencyScore);
+      const alertText = (appState.profile.redsAlert || "").toLowerCase();
+      const hasLowEnergyAlert = alertText.includes("reds") || alertText.includes("cat2") || alertText.includes("energ");
+      if (!Number.isNaN(score) && score < 100) {
+        const gap = 100 - score;
+        const choBoost = hasLowEnergyAlert ? Math.min(1.5, Number((gap * 0.035).toFixed(2))) : Math.min(0.8, Number((gap * 0.02).toFixed(2)));
+        return {
+          gap,
+          choBoost,
+          label: `+${choBoost} g/kg CHO`,
+          exerciseAdvice: hasLowEnergyAlert
+            ? `Brecha de ${gap} pts hacia 100%: prioriza energía disponible, evita déficit calórico y modera volumen extra de gimnasio/saltos si hay fatiga.`
+            : `Brecha de ${gap} pts hacia 100%: sostiene aporte energético completo y sube carga progresivamente según respuesta en cancha.`
+        };
+      }
+      return {
+        gap: 0,
+        choBoost: 0,
+        label: "Índice 100%",
+        exerciseAdvice: "Índice en 100%: mantén cobertura calórica/carbohidratos y progresión planificada de entrenamiento."
+      };
+    }
+
+    function getTargets() {
+      const s = scenarios[appState.dayType];
+      const w = Number(appState.profile.weight) || 85;
+      const boost = getRecoveryBoost();
+      const cho = Math.round(w * (s.choPerKg + boost.choBoost));
+      const pro = Math.round(w * s.proPerKg);
+      const fat = Math.round(w * s.fatPerKg);
+      const kcal = cho * 4 + pro * 4 + fat * 9;
+      return { kcal, cho, pro, fat, tip: `${s.baseTip} (${boost.label} aplicado hacia el 100%).`, exerciseAdvice: boost.exerciseAdvice, boost };
+    }
+
+    function render() {
+      appState = rolloverDailyMeals(appState);
+      const score = Math.max(0, Math.min(100, Number(appState.profile.efficiencyScore) || 77));
+      document.getElementById("header-title").textContent = `Plan Diario · ${appState.profile.name || "Jugador"}`;
+      if (document.getElementById("active-date-badge")) document.getElementById("active-date-badge").textContent = appState.dateKey;
+      document.getElementById("header-profile-badge").textContent = `${appState.profile.weight} kg · ${appState.profile.position}`;
+      document.getElementById("index-score-badge").textContent = `${score}% → Meta 100%`;
+      document.getElementById("index-progress-bar").style.width = `${score}%`;
+      document.getElementById("reds-alert-pill").textContent = appState.profile.redsAlert || "Sin alerta activa";
+
+      const target = getTargets();
+      document.getElementById("recovery-boost-badge").textContent = target.boost.label;
+      document.getElementById("sport-tip-text").textContent = target.tip;
+      document.getElementById("exercise-adjust-text").textContent = target.exerciseAdvice;
+
+      const totals = appState.meals.reduce((acc, m) => ({
+        kcal: acc.kcal + m.kcal, cho: acc.cho + m.cho, pro: acc.pro + m.pro, fat: acc.fat + m.fat
+      }), { kcal: 0, cho: 0, pro: 0, fat: 0 });
+
+      document.getElementById("kcal-consumed").textContent = Math.round(totals.kcal);
+      document.getElementById("kcal-target").textContent = target.kcal;
+      const diff = target.kcal - Math.round(totals.kcal);
+      document.getElementById("kcal-left").textContent = diff >= 0 ? `Restan ${diff} kcal` : `+${Math.abs(diff)} kcal`;
+
+      updateBar("cho", totals.cho, target.cho);
+      updateBar("pro", totals.pro, target.pro);
+      updateBar("fat", totals.fat, target.fat);
+
+      document.querySelectorAll(".day-pill").forEach(el => {
+        el.className = el.dataset.day === appState.dayType
+          ? "day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 border border-amber-400"
+          : "day-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700";
+      });
+
+      const mealList = document.getElementById("meal-list");
+      mealList.innerHTML = appState.meals.map((m, idx) => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm space-y-1.5">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-emerald-600">${m.time}</span>
+                ${m.cookingMethod ? `<span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">${m.cookingMethod}</span>` : ""}
+              </div>
+              <p class="text-xs font-extrabold text-slate-900 mt-0.5">${m.dishName}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs font-extrabold text-slate-900 block">${Math.round(m.kcal)} kcal</span>
+              <button onclick="removeMeal(${idx})" class="text-[10px] text-rose-500 hover:underline">Quitar</button>
+            </div>
+          </div>
+          ${m.components ? `<p class="text-[11px] text-slate-500 leading-snug">${m.components.join(" · ")}</p>` : ""}
+          <p class="text-[11px] font-medium text-slate-600 pt-0.5">C: ${Math.round(m.cho)}g · P: ${Math.round(m.pro)}g · G: ${Math.round(m.fat)}g</p>
+        </div>
+      `).join("");
+
+      renderShopping();
+      renderFoodCatalog();
+    }
+
+    function updateBar(key, val, max) {
+      document.getElementById(`${key}-text`).textContent = `${Math.round(val)}/${max}g`;
+      const pct = Math.min(100, Math.round((val / Math.max(1, max)) * 100));
+      document.getElementById(`${key}-bar`).style.width = `${pct}%`;
+    }
+
+
+    function applyVoleyLabPayload(parsed, sourceLabel) {
+      const p = parsed.player || parsed.profile || parsed;
+      const perf = parsed.performance_index || parsed.performance || parsed.metrics || parsed;
+      const train = parsed.training_day || parsed.training || parsed.session || parsed;
+
+      if (p.name || p.full_name) appState.profile.name = String(p.name || p.full_name);
+      if (p.weight_kg || p.weight) appState.profile.weight = Number(p.weight_kg || p.weight);
+      if (p.lean_mass_kg || p.leanMass) appState.profile.leanMass = Number(p.lean_mass_kg || p.leanMass);
+      if (p.body_fat_pct || p.bodyFat) appState.profile.bodyFat = Number(p.body_fat_pct || p.bodyFat);
+      if (p.role || p.position) appState.profile.position = String(p.role || p.position);
+
+      const effVal = perf.court_efficiency_score ?? perf.efficiency_score ?? perf.efficiencyScore ?? perf.index_score;
+      if (typeof effVal === "number" && !Number.isNaN(effVal)) {
+        appState.profile.efficiencyScore = Math.max(0, Math.min(100, effVal));
+      } else if (typeof effVal === "string" && effVal.trim() !== "") {
+        const numMatch = parseFloat(effVal.replace(",", ".").replace("%", ""));
+        if (!Number.isNaN(numMatch)) {
+          appState.profile.efficiencyScore = Math.max(0, Math.min(100, numMatch));
+        }
+      }
+
+      const redsParts = [
+        perf.reds_status || perf.redsStatus || p.reds_status,
+        perf.reds_recommendation || perf.redsRecommendation || perf.alert_message || p.reds_recommendation
+      ].filter(Boolean);
+      if (redsParts.length > 0) {
+        appState.profile.redsAlert = redsParts.join(" · ");
+      }
+
+      const rawDay = String(train.day_type || train.dayType || train.session_type || train.load_level || "").toLowerCase();
+      if (scenarios[rawDay]) {
+        appState.dayType = rawDay;
+      } else if (rawDay.includes("torneo")) {
+        appState.dayType = "torneo";
+      } else if (rawDay.includes("partido") || rawDay.includes("alta") || rawDay.includes("intenso")) {
+        appState.dayType = "partido";
+      } else if (rawDay.includes("descanso") || rawDay.includes("suave") || rawDay.includes("descarga")) {
+        appState.dayType = "descanso";
+      } else if (rawDay.includes("cancha") || rawDay.includes("pesas") || rawDay.includes("moderad")) {
+        appState.dayType = "moderado";
+      }
+
+      appState.lastVoleyLabSync = {
+        source: sourceLabel || "Archivo Voley Lab Pro",
+        syncedAt: new Date().toISOString()
+      };
+      document.getElementById("sync-status-label").textContent = `Base activa: ${sourceLabel || "Voley Lab Pro"}`;
+      persist();
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function parseStructuredTextFallback(rawText) {
+      const result = {};
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const kv = line.split(/[:=]/);
+        if (kv.length >= 2) {
+          const k = kv[0].trim().toLowerCase().replace(/\s+/g, "_");
+          const v = kv.slice(1).join(":").trim();
+          result[k] = isNaN(Number(v.replace("%", ""))) ? v : Number(v.replace("%", ""));
+        }
+      }
+      return Object.keys(result).length > 0 ? result : null;
+    }
+
+
+    function openVoleyLabShareModal() {
+      const m = document.getElementById("voleylab-share-modal");
+      if (m) {
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      }
+    }
+
+    function applyPastedVoleyLabData() {
+      const area = document.getElementById("voley-lab-paste-area");
+      const raw = area ? area.value.trim() : "";
+      if (!raw) {
+        alert("Pega primero el JSON o texto compartido de Voley Lab Pro o sube el archivo.");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        applyVoleyLabPayload(parsed, "Texto compartido Voley Lab Pro");
+        closeModal("voleylab-share-modal");
+      } catch (e) {
+        const kv = parseStructuredTextFallback(raw);
+        if (kv) {
+          applyVoleyLabPayload(kv, "Texto Voley Lab Pro");
+          closeModal("voleylab-share-modal");
+        } else {
+          alert("No se pudo interpretar el texto. Verifica que tenga formato JSON o líneas clave: valor.");
+        }
+      }
+    }
+
+    function importVoleyLabFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || "").trim();
+        try {
+          const parsed = JSON.parse(text);
+          applyVoleyLabPayload(parsed, file.name);
+          closeModal("voleylab-share-modal");
+        } catch (err) {
+          const kvParsed = parseStructuredTextFallback(text);
+          if (kvParsed) {
+            applyVoleyLabPayload(kvParsed, file.name);
+            closeModal("voleylab-share-modal");
+          } else {
+            alert("No se pudo leer el archivo de Voley Lab Pro. Asegúrate de que sea JSON válido o formato clave: valor.");
+          }
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function checkUrlVoleyLabParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const encoded = params.get("voley_lab") || params.get("voley_lab_json");
+        if (encoded) {
+          const parsed = JSON.parse(decodeURIComponent(encoded));
+          applyVoleyLabPayload(parsed, "Enlace Voley Lab Pro");
+        }
+      } catch (e) {}
+    }
+
+    function setDayType(dayKey) {
+      appState.dayType = dayKey;
+      persist();
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function removeMeal(idx) {
+      appState.meals.splice(idx, 1);
+      persist();
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function addQuickChileanMeal() {
+      appState.meals.push({
+        time: "Pre-entreno / Once",
+        dishName: "Marraqueta con palta y huevo revuelto",
+        cookingMethod: "Sartén suave",
+        kcal: 420, cho: 58, pro: 16, fat: 13, fiber: 5,
+        components: ["Pan marraqueta (100g)", "Huevo revuelto (60g)", "Palta Hass (40g)"]
+      });
+      persist();
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function openProfileModal() {
+      document.getElementById("prof-name").value = appState.profile.name;
+      document.getElementById("prof-weight").value = appState.profile.weight;
+      document.getElementById("prof-efficiency").value = appState.profile.efficiencyScore;
+      document.getElementById("prof-pos").value = appState.profile.position;
+      document.getElementById("prof-reds").value = appState.profile.redsAlert || "";
+      document.getElementById("gemini-api-key").value = localStorage.getItem("gemini_byok_key") || "";
+      document.getElementById("profile-modal").classList.remove("hidden");
+      document.getElementById("profile-modal").classList.add("flex");
+    }
+
+    function saveProfile() {
+      appState.profile.name = document.getElementById("prof-name").value.trim() || "Jugador";
+      appState.profile.weight = Number(document.getElementById("prof-weight").value) || 85;
+      appState.profile.efficiencyScore = Math.max(0, Math.min(100, Number(document.getElementById("prof-efficiency").value) || 77));
+      appState.profile.position = document.getElementById("prof-pos").value;
+      appState.profile.redsAlert = document.getElementById("prof-reds").value.trim();
+      const key = document.getElementById("gemini-api-key").value.trim();
+      if (key) localStorage.setItem("gemini_byok_key", key);
+      else localStorage.removeItem("gemini_byok_key");
+      persist();
+      closeModal("profile-modal");
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function openPhotoModal() {
+      document.getElementById("photo-modal").classList.remove("hidden");
+      document.getElementById("photo-modal").classList.add("flex");
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      currentPhotoMime = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const dataUrl = e.target.result;
+        document.getElementById("photo-preview-img").src = dataUrl;
+        document.getElementById("photo-preview-wrap").classList.remove("hidden");
+        document.getElementById("btn-reanalyze").classList.remove("hidden");
+        currentPhotoBase64 = dataUrl.split(",")[1];
+        await runDishAnalysis(file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function reanalyzePhoto() {
+      if (!currentPhotoBase64) return;
+      await runDishAnalysis("reanalisis");
+    }
+
+    async function runDishAnalysis(fileNameHint) {
+      const badge = document.getElementById("photo-mode-badge");
+      const apiKey = localStorage.getItem("gemini_byok_key");
+      const userHint = document.getElementById("photo-context-hint").value.trim();
+
+      if (apiKey) {
+        badge.textContent = "Analizando con Gemini 2.5 Flash...";
+        try {
+          const prompt = `Eres un nutricionista deportivo experto en gastronomía chilena y análisis visual de platos.
+Analiza la imagen de comida${userHint ? ` (contexto del usuario: "${userHint}")` : ""} y devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta:
+{
+  "dishName": "Nombre completo de la preparación o plato",
+  "cookingMethod": "plancha | cocido | guiso | salteado | frito",
+  "confidence": "Alta | Media | Baja",
+  "culinaryNote": "Breve explicación técnica de la preparación, cocción y grasas ocultas",
+  "digestibility": "Rápida (<1.5 h pre-cancha) | Media (2-3 h antes) | Lenta (>3 h, post-entreno)",
+  "items": [
+    {
+      "name": "Nombre del componente o grasa de cocción",
+      "role": "base | proteina | acompanamiento | grasa_coccion | salsa_caldo",
+      "grams": 150,
+      "kcal100": 130,
+      "cho100": 28,
+      "pro100": 2.7,
+      "fat100": 0.3,
+      "fiber100": 0.4
+    }
+  ]
+}`;
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: currentPhotoMime, data: currentPhotoBase64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Respuesta vacía");
+          analyzedDish = JSON.parse(rawText);
+          badge.textContent = "IA Real · Gemini 2.5 Flash";
+          renderDishEditor();
+          return;
+        } catch (err) {
+          badge.textContent = "Modo Demo (revisa API Key)";
+        }
+      } else {
+        badge.textContent = "Modo Demo (API Key en ⚙️)";
+      }
+
+      const hintLower = (userHint + " " + fileNameHint).toLowerCase();
+      if (hintLower.includes("cazuela") || hintLower.includes("caldo")) {
+        analyzedDish = {
+          dishName: "Cazuela de vacuno casera con papa, zapallo y choclo",
+          cookingMethod: "guiso",
+          confidence: "Alta",
+          culinaryNote: "Preparación cocida en caldo con verduras almidonadas y grasa natural de la carne.",
+          digestibility: "Media (2–3 h antes de entrenar)",
+          items: [
+            { name: "Carne de vacuno cocida", role: "proteina", grams: 130, kcal100: 195, cho100: 0, pro100: 27, fat100: 9, fiber100: 0 },
+            { name: "Papa cocida + Zapallo", role: "base", grams: 190, kcal100: 68, cho100: 15.5, pro100: 1.6, fat100: 0.1, fiber100: 1.8 },
+            { name: "Choclo cocido", role: "acompanamiento", grams: 80, kcal100: 96, cho100: 21, pro100: 3.4, fat100: 1.5, fiber100: 2.4 },
+            { name: "Caldo de cocción", role: "salsa_caldo", grams: 200, kcal100: 22, cho100: 1.5, pro100: 1.2, fat100: 1.2, fiber100: 0.2 }
+          ]
+        };
+      } else {
+        analyzedDish = {
+          dishName: userHint ? `Preparación: ${userHint}` : "Tallarines con salsa boloñesa casera",
+          cookingMethod: "guiso",
+          confidence: "Alta",
+          culinaryNote: "Pasta cocida con salsa de carne y tomate. Aporte útil de carbohidratos para cancha.",
+          digestibility: "Media (2–3 h antes de entrenar)",
+          items: [
+            { name: "Pasta / Tallarines cocidos", role: "base", grams: 240, kcal100: 131, cho100: 25, pro100: 5, fat100: 1.1, fiber100: 1.8 },
+            { name: "Salsa boloñesa", role: "proteina", grams: 150, kcal100: 128, cho100: 5.5, pro100: 14.5, fat100: 5.2, fiber100: 1.1 },
+            { name: "Aceite de cocción estimado", role: "grasa_coccion", grams: 8, kcal100: 884, cho100: 0, pro100: 0, fat100: 100, fiber100: 0 }
+          ]
+        };
+      }
+      renderDishEditor();
+    }
+
+    function renderDishEditor() {
+      document.getElementById("dish-name-input").value = analyzedDish.dishName;
+      document.getElementById("cooking-method-select").value = analyzedDish.cookingMethod || "plancha";
+      document.getElementById("dish-confidence").textContent = `Confianza ${analyzedDish.confidence || "Alta"}`;
+      document.getElementById("dish-culinary-note").textContent = analyzedDish.culinaryNote || "";
+      document.getElementById("digestibility-badge").textContent = analyzedDish.digestibility || "Media (2–3 h antes)";
+
+      const roleLabels = {
+        base: "Base / Carbo",
+        proteina: "Proteína",
+        acompanamiento: "Acompañamiento",
+        grasa_coccion: "Grasa cocción",
+        salsa_caldo: "Salsa / Caldo"
+      };
+
+      document.getElementById("detected-items-editor").innerHTML = analyzedDish.items.map((item, idx) => `
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <div class="flex justify-between items-center text-xs font-bold gap-2">
+            <div>
+              <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 mr-1">${roleLabels[item.role] || "Componente"}</span>
+              <span>${item.name}</span>
+            </div>
+            <span id="item-grams-label-${idx}" class="shrink-0 text-emerald-700">${item.grams} g</span>
+          </div>
+          <input type="range" min="0" max="450" step="5" value="${item.grams}"
+            oninput="updatePhotoItem(${idx}, this.value)"
+            class="w-full accent-emerald-600 mt-1.5" />
+        </div>
+      `).join("");
+
+      updateModalTotals();
+      document.getElementById("photo-analysis-result").classList.remove("hidden");
+    }
+
+    function applyCookingFactor() {
+      const method = document.getElementById("cooking-method-select").value;
+      analyzedDish.cookingMethod = method;
+      const digestMap = {
+        plancha: "Rápida a Media (1.5–2.5 h antes)",
+        cocido: "Rápida (<2 h antes de cancha)",
+        guiso: "Media (2–3 h antes)",
+        salteado: "Media (2–3 h antes)",
+        frito: "Lenta (>3 h · post-entreno)"
+      };
+      document.getElementById("digestibility-badge").textContent = digestMap[method];
+      if ((method === "frito" || method === "salteado") && !analyzedDish.items.some(i => i.role === "grasa_coccion")) {
+        addHiddenOilComponent();
+      }
+    }
+
+    function addHiddenOilComponent() {
+      analyzedDish.items.push({
+        name: "Aceite de cocción / Aderezo",
+        role: "grasa_coccion",
+        grams: 10,
+        kcal100: 884, cho100: 0, pro100: 0, fat100: 100, fiber100: 0
+      });
+      renderDishEditor();
+    }
+
+    function updatePhotoItem(idx, val) {
+      analyzedDish.items[idx].grams = Number(val);
+      document.getElementById(`item-grams-label-${idx}`).textContent = `${val} g`;
+      updateModalTotals();
+    }
+
+    function updateModalTotals() {
+      const sum = analyzedDish.items.reduce((acc, it) => {
+        const r = it.grams / 100;
+        return {
+          kcal: acc.kcal + (it.kcal100 || 0) * r,
+          cho: acc.cho + (it.cho100 || 0) * r,
+          pro: acc.pro + (it.pro100 || 0) * r,
+          fat: acc.fat + (it.fat100 || 0) * r,
+          fiber: acc.fiber + (it.fiber100 || 0) * r
+        };
+      }, { kcal: 0, cho: 0, pro: 0, fat: 0, fiber: 0 });
+
+      document.getElementById("modal-total-kcal").textContent = `${Math.round(sum.kcal)} kcal`;
+      document.getElementById("modal-total-macros").textContent =
+        `${Math.round(sum.cho)}g C · ${Math.round(sum.pro)}g P · ${Math.round(sum.fat)}g G · ${Math.round(sum.fiber)}g Fibra`;
+    }
+
+    function savePhotoMeal() {
+      const finalDishName = document.getElementById("dish-name-input").value.trim() || "Preparación registrada";
+      const methodLabels = {
+        plancha: "A la plancha",
+        cocido: "Cocido",
+        guiso: "Guiso / Salsa",
+        salteado: "Salteado",
+        frito: "Frito"
+      };
+
+      const sum = analyzedDish.items.reduce((acc, it) => {
+        const r = it.grams / 100;
+        return {
+          kcal: acc.kcal + (it.kcal100 || 0) * r,
+          cho: acc.cho + (it.cho100 || 0) * r,
+          pro: acc.pro + (it.pro100 || 0) * r,
+          fat: acc.fat + (it.fat100 || 0) * r,
+          fiber: acc.fiber + (it.fiber100 || 0) * r
+        };
+      }, { kcal: 0, cho: 0, pro: 0, fat: 0, fiber: 0 });
+
+      appState.meals.push({
+        time: "Comida (Foto IA)",
+        dishName: finalDishName,
+        cookingMethod: methodLabels[analyzedDish.cookingMethod] || "Preparación",
+        ...sum,
+        components: analyzedDish.items.filter(i => i.grams > 0).map(i => `${i.name} (${i.grams}g)`)
+      });
+
+      persist();
+      closeModal("photo-modal");
+      document.getElementById("photo-analysis-result").classList.add("hidden");
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function openLabelModal() {
+      document.getElementById("label-modal").classList.remove("hidden");
+      document.getElementById("label-modal").classList.add("flex");
+    }
+
+    function saveScannedChileanProduct() {
+      foodsCL.unshift({ name: "Yogurt Proteico Soprole (155 g)", kcal: 105, cho: 9.0, pro: 12.0, fat: 2.3 });
+      appState.meals.push({
+        time: "Post-entreno (Etiqueta CL)",
+        dishName: "Yogurt Proteico Soprole (155 g)",
+        cookingMethod: "Envasado CL",
+        kcal: 105, cho: 9, pro: 12, fat: 2.3, fiber: 0,
+        components: ["1 pote (155g) verificado Decreto 977"]
+      });
+      persist();
+      closeModal("label-modal");
+      checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      document.getElementById(id).classList.remove("flex");
+    }
+
+    function renderShopping() {
+      document.getElementById("shopping-items").innerHTML = shoppingList.map((s, i) => `
+        <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" ${s.checked ? "checked" : ""} onchange="shoppingList[${i}].checked = !shoppingList[${i}].checked; renderShopping();" class="accent-emerald-600 w-4 h-4" />
+            <div class="${s.checked ? "line-through text-slate-400" : ""}">
+              <p class="font-bold">${s.item}</p>
+              <p class="text-[10px] text-slate-400">${s.aisle}</p>
+            </div>
+          </div>
+          <span class="font-semibold text-slate-700">${s.qty}</span>
+        </label>
+      `).join("");
+    }
+
+    function renderFoodCatalog() {
+      const q = (document.getElementById("food-search").value || "").toLowerCase();
+      const filtered = foodsCL.filter(f => f.name.toLowerCase().includes(q));
+      document.getElementById("food-catalog-list").innerHTML = filtered.map(f => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center text-xs">
+          <div>
+            <p class="font-bold text-slate-800">${f.name}</p>
+            <p class="text-[10px] text-slate-500">C: ${f.cho}g · P: ${f.pro}g · G: ${f.fat}g</p>
+          </div>
+          <span class="font-bold text-emerald-700">${f.kcal} kcal</span>
+        </div>
+      `).join("");
+    }
+
+    function switchTab(tab) {
+      ["hoy", "alimentos", "compras"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`).className = t === tab
+          ? "flex flex-col items-center text-emerald-600 font-semibold"
+          : "flex flex-col items-center text-slate-400";
+      });
+    }
+
+    checkUrlVoleyLabParam();
+    render();
+    setInterval(() => { const prev = appState.dateKey; appState = rolloverDailyMeals(appState); if (appState.dateKey !== prev) { persist(); render(); } }, 60000);
+  </script>
+</body>
+</html>
